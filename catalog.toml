@@ -6,13 +6,13 @@
 [[plugin]]
 id = "diasbaskara/ai-usage"
 name = "AI Usage Multi"
-version = "1.17.0"
-updated_at = 1797663019
+version = "1.18.0"
+updated_at = 1797663808
 added_at = 1791178776
 author = "diasbaskara"
 license = "MIT"
 icon = "brain"
-description = "One bar capsule listing several ai-usagebar providers (Claude, Grok Build, Grok, Command Code, omp pass, Vercel Token Pass, OpenCode Go) with a details panel."
+description = "One bar capsule listing several ai-usagebar providers (Claude, Grok Build, Grok, Command Code, omp pass, Vercel Token Pass, X Subscription, OpenCode Go) with a details panel."
 plugin_api = 22
 tags = ["bar", "panel", "ai", "indicator", "utility"]
 

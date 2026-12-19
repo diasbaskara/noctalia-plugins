@@ -2,9 +2,9 @@
 
 One bar capsule listing **several** [ai-usagebar](https://github.com/akitaonrails/ai-usagebar)
 providers side by side — e.g. Claude, Grok Build (Cursor), Grok, Command Code,
-omp pass (Stencil), Vercel Token Pass, Grok Bot and OpenCode — with a details
-panel. Powered by `ai-usagebar usage --json`; the plugin never touches
-credentials or provider APIs.
+omp pass (Stencil), Vercel Token Pass, X Subscription, Grok Bot and OpenCode —
+with a details panel. Powered by `ai-usagebar usage --json`; the plugin never
+touches credentials or provider APIs.
 
 Plugin id: `diasbaskara/ai-usage`
 
@@ -20,7 +20,7 @@ Then add a widget to the bar (`Settings → Bar`) or in `settings.toml`:
 ```toml
 [widget.ai_multi]
 type = "diasbaskara/ai-usage:bar"
-vendors = "anthropic,cursor,supergrok,opencode-go,grokbot,stencil,commandcode,vercel"
+vendors = "anthropic,cursor,supergrok,opencode-go,grokbot,stencil,commandcode,vercel,x-subscription"
 
 [bar.default]
 start = [ "ai_multi", "clock", "workspaces", "media" ]
@@ -33,8 +33,9 @@ Reload: `noctalia msg config-reload`.
 - `refresh_minutes` (plugin): poll interval, default 2.
 - `vendors` (widget): comma-separated provider ids in display order.
   Run `ai-usagebar vendors` for the full list. `cursor` is displayed as Grok
-  Build; `stencil` is Stencil's omp pass, `commandcode` is Command Code, and
-  `vercel` is Vercel Token Pass.
+  Build; `stencil` is Stencil's omp pass, `commandcode` is Command Code,
+  `vercel` is Vercel Token Pass, and `x-subscription` is the single-account
+  X Subscription.
 - `show_glyph`, `show_reset` (widget): icons and reset countdowns.
 
 Which providers appear in the report is controlled by

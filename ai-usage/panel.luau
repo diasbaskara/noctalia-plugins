@@ -21,6 +21,7 @@ local GLYPHS = {
     stencil = "pencil",
     commandcode = "command",
     vercel = "brand-vercel",
+    ["x-subscription"] = "brand-x",
 }
 
 -- Where to send the user for keys / sign-in, mirroring the community plugin.
@@ -35,6 +36,7 @@ local DASHBOARDS = {
     stencil = "https://pass.omp.sh/",
     commandcode = "https://commandcode.ai/",
     vercel = "https://vercel.com/dashboard/ai-gateway/token-pass",
+    ["x-subscription"] = "https://grok.com/dashboard",
     zai = "https://z.ai",
     openrouter = "https://openrouter.ai/activity",
     deepseek = "https://platform.deepseek.com/",
@@ -46,6 +48,7 @@ local ICONS = {
     grok = true, supergrok = true, ["opencode-go"] = true,
     openrouter = true, deepseek = true, kimi = true,
     grokbot = true, stencil = true, commandcode = true, vercel = true,
+    ["x-subscription"] = true,
 }
 
 local ICON_EXT = { grokbot = "png", grok = "png", anthropic = "png" }
@@ -77,6 +80,12 @@ local PROVIDER_ALIASES = {
     ["vercel-token-pass"] = "vercel", ["vercel_token_pass"] = "vercel",
     ["token-pass"] = "vercel", ["tokenpass"] = "vercel",
     ["vercel-ai-gateway"] = "vercel", ["vercel_ai_gateway"] = "vercel",
+    ["x"] = "x-subscription", ["xsub"] = "x-subscription",
+    ["x-sub"] = "x-subscription", ["xsubscription"] = "x-subscription",
+    ["x_subscription"] = "x-subscription",
+    ["x-account"] = "x-subscription", ["x_account"] = "x-subscription",
+    ["single-x-account"] = "x-subscription", ["single_x_account"] = "x-subscription",
+    ["x-premium"] = "x-subscription",
 }
 
 local function baseProvider(id)
@@ -95,6 +104,8 @@ local DISPLAY_NAMES = {
     commandcode = "Command Code",
     -- Vercel Token Pass.
     vercel = "Vercel Token Pass",
+    -- The single-account X Subscription (Grok, Grok Build, and X).
+    ["x-subscription"] = "X Subscription",
     -- Cursor's coding products were renamed to Grok Build.
     cursor = "Grok Build",
 }
@@ -439,7 +450,7 @@ local function errorActions(entry)
             text = "Log in with Grok Build", variant = "primary", controlSize = "sm",
             onClick = function() autoBrowserLogin("NO_OPEN_BROWSER=1 grok login") end,
         })
-    elseif base == "supergrok" then
+    elseif base == "supergrok" or base == "x-subscription" then
         actions[#actions + 1] = ui.button({
             text = "Log in with Grok", variant = "primary", controlSize = "sm",
             onClick = function() terminalLogin("grok login") end,

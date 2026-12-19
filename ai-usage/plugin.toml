@@ -1,11 +1,11 @@
 id = "diasbaskara/ai-usage"
 name = "AI Usage Multi"
-version = "1.17.0"
+version = "1.18.0"
 plugin_api = 22
 author = "diasbaskara"
 license = "MIT"
 icon = "brain"
-description = "One bar capsule listing several ai-usagebar providers (Claude, Grok Build, Grok, Command Code, omp pass, Vercel Token Pass, OpenCode Go) with a details panel."
+description = "One bar capsule listing several ai-usagebar providers (Claude, Grok Build, Grok, Command Code, omp pass, Vercel Token Pass, X Subscription, OpenCode Go) with a details panel."
 tags = ["bar", "panel", "ai", "indicator", "utility"]
 # The CLI owns credentials, vendor endpoints and caching. This plugin only runs
 # `ai-usagebar usage --json` and draws the result.
@@ -36,7 +36,7 @@ entry = "bar.luau"
 # Comma-separated provider ids, in display order.
 # Valid: anthropic | openai | copilot | cursor (Grok Build) | supergrok | grok |
 # grokbot | opencode-go | stencil (omp pass) | commandcode | vercel (Token Pass) |
-# zai | openrouter | deepseek | kimi | and the rest
+# x-subscription (X Subscription) | zai | openrouter | deepseek | kimi | and the rest
 # `ai-usagebar vendors` knows. A provider that is disabled or missing a
 # credential is skipped (its error stays visible in the panel).
 [[widget.setting]]
@@ -44,7 +44,7 @@ key = "vendors"
 type = "string"
 label_key = "settings.vendors.label"
 description_key = "settings.vendors.description"
-default = "anthropic,cursor,supergrok,opencode-go,grokbot,stencil,commandcode,vercel"
+default = "anthropic,cursor,supergrok,opencode-go,grokbot,stencil,commandcode,vercel,x-subscription"
 
 [[widget.setting]]
 key = "show_glyph"
