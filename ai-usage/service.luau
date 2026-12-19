@@ -5,6 +5,10 @@
 
 -- `ai-usagebar` is a declared dependency, so it is expected on PATH.
 local COMMAND = "ai-usagebar usage --json"
+-- Grok Build's unified sign-in is a Cursor-issuer session, which
+-- ai-usagebar's SuperGrok provider cannot read yet. The official Grok CLI's
+-- own `usage --json` does read it, so use that as a fallback for [supergrok].
+local GROK_COMMAND = "grok usage --json"
 
 local function intervalMs()
     local minutes = tonumber(noctalia.getConfig("refresh_minutes")) or 2
@@ -65,6 +69,54 @@ local function classify(result)
     return failure("no_data", stderr)
 end
 
+local function supergrokFailed(decoded)
+    if type(decoded) ~= "table" or type(decoded.entries) ~= "table" then return false end
+    for _, entry in ipairs(decoded.entries) do
+        if type(entry) == "table" and entry.id == "supergrok" and entry.status == "error" then
+            return true
+        end
+    end
+    return false
+end
+
+-- Replace a failed supergrok entry with the official Grok CLI's plan reading.
+-- Returns true when a usable reading was merged into `decoded`.
+local function applyGrokUsage(decoded, result)
+    if result == nil or result.timedOut then return false end
+    local info = noctalia.json.decode(result.stdout or "")
+    if type(info) ~= "table" or tostring(info.status or ""):lower() ~= "ok" then return false end
+    local percent = tonumber(info.usedPercent)
+    if percent == nil then return false end
+    percent = math.min(100, math.max(0, percent))
+    local period = tostring(info.period or ""):lower()
+    local label = period == "weekly" and "Weekly"
+        or period == "monthly" and "Monthly"
+        or (period ~= "" and period:sub(1, 1):upper() .. period:sub(2) or "Usage")
+    local metric = {
+        label = label,
+        headline = "percent",
+        percent = percent,
+        value = string.format("%d%%", math.floor(percent + 0.5)),
+        reset_at = type(info.resetsAt) == "string" and info.resetsAt or nil,
+    }
+    for _, entry in ipairs(decoded.entries) do
+        if type(entry) == "table" and entry.id == "supergrok" and entry.status == "error" then
+            entry.status = "ready"
+            entry.error = nil
+            entry.plan = tostring(info.plan or "")
+            entry.stale = false
+            entry.metrics = { metric }
+            entry.sections = {
+                { type = "metric", label = metric.label, headline = metric.headline,
+                  percent = metric.percent, value = metric.value, reset_at = metric.reset_at },
+            }
+            entry.fetched_at = os.date("!%Y-%m-%dT%H:%M:%SZ")
+            return true
+        end
+    end
+    return false
+end
+
 local inFlight = false
 local pendingRefresh = false
 local MIN_GAP_MS = 2000
@@ -93,23 +145,36 @@ local function refresh()
     noctalia.state.set("refresh_queued", false)
     noctalia.state.set("polling", true)
 
-    local started = noctalia.runAsync(COMMAND, function(result)
+    local function finish()
         inFlight = false
         noctalia.state.set("polling", false)
+        if pendingRefresh then refresh() end
+    end
+    local function publish(decoded)
+        noctalia.state.set("report", scrub(decoded))
+        noctalia.state.set("error", failure(""))
+        finish()
+    end
 
+    local started = noctalia.runAsync(COMMAND, function(result)
         local decoded = result ~= nil and not result.timedOut
             and noctalia.json.decode(result.stdout or "") or nil
         if type(decoded) == "table" and type(decoded.entries) == "table" then
             -- A failed vendor still comes back as an entry with
             -- `status = "error"`, so a non-zero exit is no reason to drop
             -- the report.
-            noctalia.state.set("report", scrub(decoded))
-            noctalia.state.set("error", failure(""))
+            if supergrokFailed(decoded) then
+                local grokStarted = noctalia.runAsync(GROK_COMMAND, function(grokResult)
+                    applyGrokUsage(decoded, grokResult)
+                    publish(decoded)
+                end, 20000)
+                if grokStarted then return end
+            end
+            publish(decoded)
         else
             noctalia.state.set("error", classify(result))
+            finish()
         end
-
-        if pendingRefresh then refresh() end
     end, 30000)
 
     -- A refusal to spawn never calls back, and the poller would sit in flight

@@ -50,6 +50,10 @@ its billing/dashboard page.
 Which providers appear in the report is controlled by
 `~/.config/ai-usagebar/config.toml` (`enabled = true`).
 
+When `ai-usagebar` cannot read Grok Build's unified sign-in for `supergrok`,
+the poller falls back to the official Grok CLI's `grok usage --json` and merges
+that plan reading into the Grok entry.
+
 ## Layout
 
 The panel is header / content / footer: title and refresh on top, a provider
