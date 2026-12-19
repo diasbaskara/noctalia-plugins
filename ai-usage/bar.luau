@@ -3,13 +3,35 @@
 -- provider with its headline percentage. A provider that errored shows `!`;
 -- a provider the report does not list is skipped.
 
-local vendorsRaw = tostring(noctalia.getConfig("vendors") or "anthropic,cursor,supergrok,opencode-go")
+-- Provider ids may carry a `custom:` prefix for custom entries and `@account`
+-- suffixes for named accounts. Aliases resolve to the canonical id the display
+-- tables use.
+local PROVIDER_ALIASES = {
+    ["grok-build"] = "cursor", ["grok_build"] = "cursor", ["grokbuild"] = "cursor",
+    ["omp-pass"] = "stencil", ["omp_pass"] = "stencil", ["omppass"] = "stencil",
+    ["omp"] = "stencil", ["stencil-cloud"] = "stencil",
+    ["command-code"] = "commandcode", ["command_code"] = "commandcode",
+    ["command-code-ai"] = "commandcode", ["command_code_ai"] = "commandcode",
+    ["commandcode-ai"] = "commandcode", ["commandcode_ai"] = "commandcode",
+    ["vercel-token-pass"] = "vercel", ["vercel_token_pass"] = "vercel",
+    ["token-pass"] = "vercel", ["tokenpass"] = "vercel",
+    ["vercel-ai-gateway"] = "vercel", ["vercel_ai_gateway"] = "vercel",
+}
+
+local function baseProvider(id)
+    local base = tostring(id or ""):match("^[^@]+") or ""
+    base = base:gsub("^custom:", ""):lower()
+    return PROVIDER_ALIASES[base] or base
+end
+
+local vendorsRaw = tostring(noctalia.getConfig("vendors")
+    or "anthropic,cursor,supergrok,opencode-go,grokbot,stencil,commandcode,vercel")
 local showGlyph = noctalia.getConfig("show_glyph") ~= false
 local showReset = noctalia.getConfig("show_reset") ~= false
 
 local vendors = {}
 for part in vendorsRaw:gmatch("[^,%s]+") do
-    part = noctalia.string.trim(part):lower()
+    part = baseProvider(noctalia.string.trim(part))
     if part ~= "" then vendors[#vendors + 1] = part end
 end
 if #vendors == 0 then vendors = { "anthropic" } end
@@ -27,6 +49,9 @@ local GLYPHS = {
     deepseek = "fish",
     kimi = "moon",
     grokbot = "brand-x",
+    stencil = "pencil",
+    commandcode = "command",
+    vercel = "brand-vercel",
 }
 
 -- Providers with real brand SVGs in icons/ (white for dark themes, dark for
@@ -36,7 +61,7 @@ local ICONS = {
     anthropic = true, openai = true, copilot = true, cursor = true,
     grok = true, supergrok = true, ["opencode-go"] = true,
     openrouter = true, deepseek = true, kimi = true,
-    grokbot = true,
+    grokbot = true, stencil = true, commandcode = true, vercel = true,
 }
 
 local ICON_EXT = { grokbot = "png", grok = "png", anthropic = "png" }
@@ -56,15 +81,18 @@ local report = nil
 local failed = false
 local failDetail = ""
 
-local function baseProvider(id)
-    return (tostring(id or ""):match("^[^@]+") or "")
-end
-
 local DISPLAY_NAMES = {
     ["opencode-go"] = "OpenCode",
     -- The subscription; [grok] (API prepaid dollars) is a separate billing
     -- product and stays disabled without a management key.
     ["supergrok"] = "Grok",
+    -- Stencil's omp pass subscription.
+    stencil = "omp pass",
+    commandcode = "Command Code",
+    -- Vercel Token Pass.
+    vercel = "Vercel Token Pass",
+    -- Cursor's coding products were renamed to Grok Build.
+    cursor = "Grok Build",
 }
 
 local function displayName(entry)
@@ -75,8 +103,9 @@ end
 
 local function findEntry(wanted)
     if type(report) ~= "table" or type(report.entries) ~= "table" then return nil end
+    local target = baseProvider(wanted)
     for _, entry in ipairs(report.entries) do
-        if type(entry) == "table" and baseProvider(entry.id) == wanted then
+        if type(entry) == "table" and baseProvider(entry.id) == target then
             return entry
         end
     end

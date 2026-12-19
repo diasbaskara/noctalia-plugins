@@ -18,6 +18,9 @@ local GLYPHS = {
     deepseek = "fish",
     kimi = "moon",
     grokbot = "brand-x",
+    stencil = "pencil",
+    commandcode = "command",
+    vercel = "brand-vercel",
 }
 
 -- Where to send the user for keys / sign-in, mirroring the community plugin.
@@ -25,10 +28,13 @@ local DASHBOARDS = {
     anthropic = "https://claude.ai/settings/usage",
     openai = "https://chatgpt.com/codex/settings/usage",
     copilot = "https://github.com/settings/copilot",
-    cursor = "https://www.cursor.com/settings",
+    cursor = "https://grok.com/product/build",
     grok = "https://console.x.ai/",
     supergrok = "https://grok.com/",
     ["opencode-go"] = "https://opencode.ai/console/",
+    stencil = "https://pass.omp.sh/",
+    commandcode = "https://commandcode.ai/",
+    vercel = "https://vercel.com/dashboard/ai-gateway/token-pass",
     zai = "https://z.ai",
     openrouter = "https://openrouter.ai/activity",
     deepseek = "https://platform.deepseek.com/",
@@ -39,7 +45,7 @@ local ICONS = {
     anthropic = true, openai = true, copilot = true, cursor = true,
     grok = true, supergrok = true, ["opencode-go"] = true,
     openrouter = true, deepseek = true, kimi = true,
-    grokbot = true,
+    grokbot = true, stencil = true, commandcode = true, vercel = true,
 }
 
 local ICON_EXT = { grokbot = "png", grok = "png", anthropic = "png" }
@@ -58,8 +64,25 @@ end
 local report = nil
 local selected = nil
 
+-- Provider ids may carry a `custom:` prefix for custom entries and `@account`
+-- suffixes for named accounts. Aliases resolve to the canonical id the display
+-- tables use.
+local PROVIDER_ALIASES = {
+    ["grok-build"] = "cursor", ["grok_build"] = "cursor", ["grokbuild"] = "cursor",
+    ["omp-pass"] = "stencil", ["omp_pass"] = "stencil", ["omppass"] = "stencil",
+    ["omp"] = "stencil", ["stencil-cloud"] = "stencil",
+    ["command-code"] = "commandcode", ["command_code"] = "commandcode",
+    ["command-code-ai"] = "commandcode", ["command_code_ai"] = "commandcode",
+    ["commandcode-ai"] = "commandcode", ["commandcode_ai"] = "commandcode",
+    ["vercel-token-pass"] = "vercel", ["vercel_token_pass"] = "vercel",
+    ["token-pass"] = "vercel", ["tokenpass"] = "vercel",
+    ["vercel-ai-gateway"] = "vercel", ["vercel_ai_gateway"] = "vercel",
+}
+
 local function baseProvider(id)
-    return (tostring(id or ""):match("^[^@]+") or "")
+    local base = tostring(id or ""):match("^[^@]+") or ""
+    base = base:gsub("^custom:", ""):lower()
+    return PROVIDER_ALIASES[base] or base
 end
 
 local DISPLAY_NAMES = {
@@ -67,6 +90,13 @@ local DISPLAY_NAMES = {
     -- The subscription; [grok] (API prepaid dollars) is a separate billing
     -- product and stays disabled without a management key.
     ["supergrok"] = "Grok",
+    -- Stencil's omp pass subscription.
+    stencil = "omp pass",
+    commandcode = "Command Code",
+    -- Vercel Token Pass.
+    vercel = "Vercel Token Pass",
+    -- Cursor's coding products were renamed to Grok Build.
+    cursor = "Grok Build",
 }
 
 local function tabName(entry)
@@ -370,6 +400,9 @@ local KEY_ENV = {
     deepseek = "DEEPSEEK_API_KEY",
     zai = "ZAI_API_KEY",
     kimi = "KIMI_API_KEY",
+    stencil = "STENCIL_API_KEY",
+    commandcode = "COMMANDCODE_API_KEY",
+    vercel = "AI_GATEWAY_API_KEY",
 }
 
 -- Friendly copy for failed providers. Raw CLI errors never reach the screen.
@@ -403,8 +436,8 @@ local function errorActions(entry)
         -- NO_OPEN_BROWSER prints the approval link in the terminal instead of
         -- trying (and failing) to pop a browser from the shell's environment.
         actions[#actions + 1] = ui.button({
-            text = "Log in with Cursor", variant = "primary", controlSize = "sm",
-            onClick = function() autoBrowserLogin("NO_OPEN_BROWSER=1 cursor-agent login") end,
+            text = "Log in with Grok Build", variant = "primary", controlSize = "sm",
+            onClick = function() autoBrowserLogin("NO_OPEN_BROWSER=1 grok login") end,
         })
     elseif base == "supergrok" then
         actions[#actions + 1] = ui.button({
@@ -433,7 +466,7 @@ end
 -- Sidebar: one vertical item per provider. Active gets the primary tint; a
 -- failed provider keeps its red dot.
 local function sidebarItem(entry, active)
-    local labelWidth = entry.status == "error" and 92 or 100
+    local labelWidth = entry.status == "error" and 108 or 116
     local texts = {
         ui.label({
             text = tabName(entry), fontSize = 12,
