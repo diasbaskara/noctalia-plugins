@@ -466,7 +466,7 @@ local function errorActions(entry)
         end
     elseif DASHBOARDS[base] ~= nil then
         actions[#actions + 1] = ui.button({
-            text = "Open dashboard", variant = "ghost", controlSize = "sm",
+            text = "Manage subscription", variant = "ghost", controlSize = "sm",
             onClick = function() openDashboard(DASHBOARDS[base]) end,
         })
     end
@@ -535,6 +535,13 @@ function render()
         ui.label({ text = "AI Usage", fontSize = 16, fontWeight = "bold", color = "on_surface", maxLines = 1 }),
         ui.spacer({ flexGrow = 1 }),
         ui.button({
+            glyph = "settings", variant = "ghost", controlSize = "sm",
+            width = 24, height = 24, glyphSize = 13, tooltip = "Manage subscriptions",
+            onClick = function()
+                if type(noctalia.openSettings) == "function" then noctalia.openSettings() end
+            end,
+        }),
+        ui.button({
             glyph = "refresh", variant = "ghost", controlSize = "sm",
             width = 24, height = 24, glyphSize = 13, tooltip = "Refresh now",
             onClick = function()
@@ -568,6 +575,15 @@ function render()
                 end
                 for _, m in ipairs(metrics) do
                     if type(m) == "table" then content[#content + 1] = metricCard(m) end
+                end
+                local dash = DASHBOARDS[baseProvider(current.id)]
+                if dash ~= nil then
+                    content[#content + 1] = ui.row({ gap = 8, align = "center" }, {
+                        ui.button({
+                            text = "Manage subscription", variant = "ghost", controlSize = "sm",
+                            onClick = function() openDashboard(dash) end,
+                        }),
+                    })
                 end
             end
         end

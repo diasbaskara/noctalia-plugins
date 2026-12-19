@@ -18,9 +18,14 @@ noctalia msg plugins enable diasbaskara/ai-usage
 Then add a widget to the bar (`Settings → Bar`) or in `settings.toml`:
 
 ```toml
+[plugin_settings."diasbaskara/ai-usage"]
+vendors = [
+    "anthropic", "cursor", "supergrok", "opencode-go", "grokbot",
+    "stencil", "commandcode", "vercel", "x-subscription",
+]
+
 [widget.ai_multi]
 type = "diasbaskara/ai-usage:bar"
-vendors = "anthropic,cursor,supergrok,opencode-go,grokbot,stencil,commandcode,vercel,x-subscription"
 
 [bar.default]
 start = [ "ai_multi", "clock", "workspaces", "media" ]
@@ -31,12 +36,16 @@ Reload: `noctalia msg config-reload`.
 ## Settings
 
 - `refresh_minutes` (plugin): poll interval, default 2.
-- `vendors` (widget): comma-separated provider ids in display order.
-  Run `ai-usagebar vendors` for the full list. `cursor` is displayed as Grok
-  Build; `stencil` is Stencil's omp pass, `commandcode` is Command Code,
-  `vercel` is Vercel Token Pass, and `x-subscription` is the single-account
-  X Subscription.
+- `vendors` (plugin): subscriptions shown on the bar, in display order.
+  Open the panel and click the gear (**Manage subscriptions**) to add, remove,
+  or reorder them in Settings → Plugins. Run `ai-usagebar vendors` for the
+  full list. `cursor` is displayed as Grok Build; `stencil` is Stencil's omp
+  pass, `commandcode` is Command Code, `vercel` is Vercel Token Pass, and
+  `x-subscription` is the single-account X Subscription.
 - `show_glyph`, `show_reset` (widget): icons and reset countdowns.
+
+Every provider's detail view has a **Manage subscription** button that opens
+its billing/dashboard page.
 
 Which providers appear in the report is controlled by
 `~/.config/ai-usagebar/config.toml` (`enabled = true`).

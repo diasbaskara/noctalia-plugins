@@ -5,8 +5,8 @@
       "description": "How often to re-run `ai-usagebar usage --json`."
     },
     "vendors": {
-      "label": "Providers",
-      "description": "Comma-separated provider ids to show, in order."
+      "label": "Subscriptions",
+      "description": "Subscriptions shown on the bar, in order. Add, remove, or reorder provider ids."
     },
     "show_glyph": {
       "label": "Show icons",

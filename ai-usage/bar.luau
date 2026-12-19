@@ -30,17 +30,35 @@ local function baseProvider(id)
     return PROVIDER_ALIASES[base] or base
 end
 
-local vendorsRaw = tostring(noctalia.getConfig("vendors")
-    or "anthropic,cursor,supergrok,opencode-go,grokbot,stencil,commandcode,vercel,x-subscription")
+local DEFAULT_VENDORS = {
+    "anthropic", "cursor", "supergrok", "opencode-go", "grokbot",
+    "stencil", "commandcode", "vercel", "x-subscription",
+}
+
+local function parseVendors(raw)
+    local out, seen = {}, {}
+    local function add(value)
+        local id = baseProvider(noctalia.string.trim(tostring(value or "")))
+        if id ~= "" and not seen[id] then
+            seen[id] = true
+            out[#out + 1] = id
+        end
+    end
+    if type(raw) == "table" then
+        for _, value in ipairs(raw) do add(value) end
+    elseif type(raw) == "string" then
+        -- Accept a legacy comma-separated string from older widget configs.
+        for part in raw:gmatch("[^,%s]+") do add(part) end
+    end
+    if #out == 0 then
+        for _, value in ipairs(DEFAULT_VENDORS) do out[#out + 1] = value end
+    end
+    return out
+end
+
+local vendors = parseVendors(noctalia.getConfig("vendors"))
 local showGlyph = noctalia.getConfig("show_glyph") ~= false
 local showReset = noctalia.getConfig("show_reset") ~= false
-
-local vendors = {}
-for part in vendorsRaw:gmatch("[^,%s]+") do
-    part = baseProvider(noctalia.string.trim(part))
-    if part ~= "" then vendors[#vendors + 1] = part end
-end
-if #vendors == 0 then vendors = { "anthropic" } end
 
 local GLYPHS = {
     anthropic = "asterisk-simple",
