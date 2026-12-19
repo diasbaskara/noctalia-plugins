@@ -92,12 +92,15 @@ local function applyGrokUsage(decoded, result)
     local label = period == "weekly" and "Weekly"
         or period == "monthly" and "Monthly"
         or (period ~= "" and period:sub(1, 1):upper() .. period:sub(2) or "Usage")
+    local window_secs = period == "weekly" and 604800
+        or period == "monthly" and 2592000 or nil
     local metric = {
         label = label,
         headline = "percent",
         percent = percent,
         value = string.format("%d%%", math.floor(percent + 0.5)),
         reset_at = type(info.resetsAt) == "string" and info.resetsAt or nil,
+        window_secs = window_secs,
     }
     for _, entry in ipairs(decoded.entries) do
         if type(entry) == "table" and entry.id == "supergrok" and entry.status == "error" then
@@ -108,7 +111,8 @@ local function applyGrokUsage(decoded, result)
             entry.metrics = { metric }
             entry.sections = {
                 { type = "metric", label = metric.label, headline = metric.headline,
-                  percent = metric.percent, value = metric.value, reset_at = metric.reset_at },
+                  percent = metric.percent, value = metric.value, reset_at = metric.reset_at,
+                  window_secs = metric.window_secs },
             }
             entry.fetched_at = os.date("!%Y-%m-%dT%H:%M:%SZ")
             return true

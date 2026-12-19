@@ -60,8 +60,13 @@ The panel is header / content / footer: title and refresh on top, a provider
 sidebar beside the selected provider's limit cards, and the global
 "use X first" suggestion as a footer card.
 
-Bar chips and the sidebar are both ordered by soonest upcoming reset; a
-provider with no reset data keeps its configured order at the end.
+Bar chips, the sidebar, and the global suggestion share one priority ranking:
+usable providers first, ordered by how little of their soonest-expiring usable
+window remains relative to that window's length (hourly/session, weekly, and
+monthly limits compete on the same normalized scale, with more headroom as the
+tie-breaker). Exhausted providers (any shared session/weekly/monthly cap at
+100%) follow by recovery time; errors and providers with no data keep their
+configured order last.
 
 - `service.luau` — single poller owning `ai-usagebar usage --json`.
 - `bar.luau` — capsule: one chip per configured provider, reset-sorted.

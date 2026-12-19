@@ -187,16 +187,127 @@ local function epochOf(resetAt)
     return asLocal + (asLocal - os.time(utc))
 end
 
--- Soonest reset among the entry's windows; nil when nothing resets.
-local function resetKey(entry)
-    if entry == nil or entry.status == "error" then return nil end
-    local best
-    local metrics = type(entry.metrics) == "table" and entry.metrics or {}
-    for _, m in ipairs(metrics) do
-        local at = epochOf(m.reset_at)
-        if at ~= nil and (best == nil or at < best) then best = at end
+local DAY_SECS = 86400
+local HOUR_SECS = 3600
+
+-- Shared time-window caps (session/hourly, weekly, monthly) gate the whole
+-- provider when exhausted. Model-specific pools ("Cursor Models", "Other
+-- Models") are independent; only one usable pool is needed.
+local function metricKind(m)
+    local label = tostring(m.label or ""):lower()
+    if label:find("month", 1, true) then return "monthly" end
+    if label:find("week", 1, true) or label:find("7d", 1, true) then return "weekly" end
+    if label:find("hour", 1, true) or label:find("session", 1, true)
+        or label:find("rolling", 1, true) or label:find("5h", 1, true)
+        or label:find("day", 1, true) then
+        return "short"
     end
-    return best
+    return "pool"
+end
+
+local function metricDuration(m)
+    local secs = tonumber(m.window_secs)
+    if secs ~= nil and secs > 0 then return secs end
+    local kind = metricKind(m)
+    if kind == "monthly" then return 30 * DAY_SECS end
+    if kind == "weekly" then return 7 * DAY_SECS end
+    if kind == "short" then return 5 * HOUR_SECS end
+    return nil
+end
+
+-- Fraction of the window still left. Normalising by window length compares
+-- hourly, weekly and monthly limits fairly: a monthly cap 85% through its
+-- cycle is more urgent than a 5h window that just reset.
+local function metricUrgency(m)
+    local at = epochOf(m.reset_at)
+    if at == nil then return nil end
+    local duration = metricDuration(m)
+    if duration == nil or duration <= 0 then return nil end
+    local left = at - os.time()
+    if left < 0 then left = 0 end
+    return left / duration
+end
+
+local function providerSummary(entry)
+    if type(entry) ~= "table" or entry.status == "error" then
+        return { state = "error" }
+    end
+    local metrics = type(entry.metrics) == "table" and entry.metrics or {}
+    if #metrics == 0 then return { state = "error" } end
+
+    local blocked = false
+    local hasPool, poolUsable = false, false
+    for _, m in ipairs(metrics) do
+        if type(m) == "table" then
+            local pct = tonumber(m.percent) or 0
+            if metricKind(m) == "pool" then
+                hasPool = true
+                if pct < 100 then poolUsable = true end
+            elseif pct >= 100 then
+                blocked = true
+            end
+        end
+    end
+    if blocked or (hasPool and not poolUsable) then
+        local recovery, blockingMetric
+        for _, m in ipairs(metrics) do
+            if type(m) == "table" and (tonumber(m.percent) or 0) >= 100 then
+                local at = epochOf(m.reset_at)
+                if blockingMetric == nil
+                    or (at ~= nil and (recovery == nil or at > recovery)) then
+                    blockingMetric = m
+                    if at ~= nil then recovery = at end
+                end
+            end
+        end
+        return { state = "blocked", recovery = recovery, metric = blockingMetric }
+    end
+
+    local bestMetric, bestUrgency, bestPercent
+    for _, m in ipairs(metrics) do
+        if type(m) == "table" then
+            local pct = tonumber(m.percent) or 0
+            if pct < 100 then
+                local urgency = metricUrgency(m) or 2.0
+                if bestMetric == nil
+                    or urgency < bestUrgency - 1e-9
+                    or (math.abs(urgency - bestUrgency) <= 1e-9 and pct < bestPercent) then
+                    bestMetric, bestUrgency, bestPercent = m, urgency, pct
+                end
+            end
+        end
+    end
+    if bestMetric == nil then return { state = "error" } end
+    return {
+        state = "usable", metric = bestMetric,
+        urgency = bestUrgency, percent = bestPercent,
+    }
+end
+
+local function summaryOrder(summary)
+    if summary.state == "usable" then return 1 end
+    if summary.state == "blocked" then return 2 end
+    return 3
+end
+
+local function compareRanked(a, b)
+    local oa, ob = summaryOrder(a.summary), summaryOrder(b.summary)
+    if oa ~= ob then return oa < ob end
+    if a.summary.state == "usable" then
+        if math.abs(a.summary.urgency - b.summary.urgency) > 1e-9 then
+            return a.summary.urgency < b.summary.urgency
+        end
+        if a.summary.percent ~= b.summary.percent then
+            return a.summary.percent < b.summary.percent
+        end
+    elseif a.summary.state == "blocked" then
+        local ra, rb = a.summary.recovery, b.summary.recovery
+        if ra ~= nil and rb ~= nil then
+            if ra ~= rb then return ra < rb end
+        elseif ra ~= nil then return true
+        elseif rb ~= nil then return false end
+    end
+    return a.index < b.index
 end
 
 local function chip(entry, wanted, isVert)
@@ -211,10 +322,10 @@ local function chip(entry, wanted, isVert)
         text = "!"
         color = "error"
     else
-        local m = headline(entry)
+        local m = providerSummary(entry).metric or headline(entry)
         if m ~= nil then
             local pct = tonumber(m.percent)
-            text = pct ~= nil and string.format("%d%%", pct) or tostring(m.value or "")
+            text = pct ~= nil and string.format("%d%%", math.floor(pct + 0.5)) or tostring(m.value or "")
             if pct ~= nil then
                 if pct >= 90 then
                     color = "error"
@@ -231,7 +342,7 @@ local function chip(entry, wanted, isVert)
     nodes[#nodes + 1] = ui.label({ text = text, fontSize = 11, fontWeight = "semibold", color = color, maxLines = 1 })
 
     if showReset and entry ~= nil and entry.status ~= "error" then
-        local m = headline(entry)
+        local m = providerSummary(entry).metric or headline(entry)
         local left = m ~= nil and countdown(m.reset_at) or ""
         if left ~= "" then
             nodes[#nodes + 1] = ui.label({ text = left, fontSize = 10, color = "on_surface_variant", maxLines = 1 })
@@ -256,7 +367,7 @@ local function tooltip()
         elseif entry.status == "error" then
             rows[#rows + 1] = { key = displayName(entry), value = tostring(entry.error or "error") }
         else
-            local m = headline(entry)
+            local m = providerSummary(entry).metric or headline(entry)
             if m ~= nil then
                 local left = countdown(m.reset_at)
                 rows[#rows + 1] = {
@@ -274,23 +385,18 @@ local function tooltip()
 end
 
 local function orderedVendors()
-    -- Soonest reset first on the left; providers with no reset (or an error)
-    -- keep their configured order after the sorted ones.
+    -- Usable subscriptions first, ordered by how soon an expiring usable
+    -- window lapses relative to its length; then blocked providers by recovery
+    -- time, then errors/missing entries in configured order.
     local list = {}
     for index, wanted in ipairs(vendors) do
         local entry = findEntry(wanted)
-        list[#list + 1] = { wanted = wanted, entry = entry, index = index }
+        list[#list + 1] = {
+            wanted = wanted, entry = entry, index = index,
+            summary = providerSummary(entry),
+        }
     end
-    table.sort(list, function(a, b)
-        local ka, kb = resetKey(a.entry), resetKey(b.entry)
-        if ka ~= nil and kb ~= nil then
-            if ka ~= kb then return ka < kb end
-            return a.index < b.index
-        end
-        if ka ~= nil then return true end
-        if kb ~= nil then return false end
-        return a.index < b.index
-    end)
+    table.sort(list, compareRanked)
     return list
 end
 
