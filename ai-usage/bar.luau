@@ -13,6 +13,9 @@ local PROVIDER_ALIASES = {
     ["command-code"] = "commandcode", ["command_code"] = "commandcode",
     ["command-code-ai"] = "commandcode", ["command_code_ai"] = "commandcode",
     ["commandcode-ai"] = "commandcode", ["commandcode_ai"] = "commandcode",
+    ["chatgpt"] = "openai", ["chat-gpt"] = "openai", ["chat_gpt"] = "openai",
+    ["codex"] = "openai", ["openai-codex"] = "openai", ["openai_codex"] = "openai",
+    ["gpt"] = "openai",
     ["vercel-token-pass"] = "vercel", ["vercel_token_pass"] = "vercel",
     ["token-pass"] = "vercel", ["tokenpass"] = "vercel",
     ["vercel-ai-gateway"] = "vercel", ["vercel_ai_gateway"] = "vercel",
@@ -32,7 +35,7 @@ end
 
 local DEFAULT_VENDORS = {
     "anthropic", "cursor", "supergrok", "opencode-go", "grokbot",
-    "stencil", "commandcode", "vercel", "x-subscription",
+    "stencil", "commandcode", "vercel", "x-subscription", "openai",
 }
 
 local function parseVendors(raw)

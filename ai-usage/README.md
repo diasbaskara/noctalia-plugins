@@ -1,10 +1,10 @@
 # AI Usage Multi (Noctalia plugin)
 
 One bar capsule listing **several** [ai-usagebar](https://github.com/akitaonrails/ai-usagebar)
-providers side by side — e.g. Claude, Grok Build (Cursor), Grok, Command Code,
-omp pass (Stencil), Vercel Token Pass, X Subscription, Grok Bot and OpenCode —
-with a details panel. Powered by `ai-usagebar usage --json`; the plugin never
-touches credentials or provider APIs.
+providers side by side — e.g. Claude, ChatGPT Codex, Grok Build (Cursor), Grok,
+Command Code, omp pass (Stencil), Vercel Token Pass, X Subscription, Grok Bot
+and OpenCode — with a details panel. Powered by `ai-usagebar usage --json`; the
+plugin never touches credentials or provider APIs.
 
 Plugin id: `diasbaskara/ai-usage`
 
@@ -21,7 +21,7 @@ Then add a widget to the bar (`Settings → Bar`) or in `settings.toml`:
 [plugin_settings."diasbaskara/ai-usage"]
 vendors = [
     "anthropic", "cursor", "supergrok", "opencode-go", "grokbot",
-    "stencil", "commandcode", "vercel", "x-subscription",
+    "stencil", "commandcode", "vercel", "x-subscription", "openai",
 ]
 
 [widget.ai_multi]
@@ -40,8 +40,9 @@ Reload: `noctalia msg config-reload`.
   Open the panel and click the gear (**Manage subscriptions**) to add, remove,
   or reorder them in Settings → Plugins. Run `ai-usagebar vendors` for the
   full list. `cursor` is displayed as Grok Build; `stencil` is Stencil's omp
-  pass, `commandcode` is Command Code, `vercel` is Vercel Token Pass, and
-  `x-subscription` is the single-account X Subscription.
+  pass, `commandcode` is Command Code, `vercel` is Vercel Token Pass,
+  `x-subscription` is the single-account X Subscription, and `openai` is
+  ChatGPT/Codex (`chatgpt` and `codex` are accepted as aliases).
 - `show_glyph`, `show_reset` (widget): icons and reset countdowns.
 
 Every provider's detail view has a **Manage subscription** button that opens
@@ -69,6 +70,6 @@ tie-breaker). Exhausted providers (any shared session/weekly/monthly cap at
 configured order last.
 
 - `service.luau` — single poller owning `ai-usagebar usage --json`.
-- `bar.luau` — capsule: one chip per configured provider, reset-sorted.
+- `bar.luau` — capsule: one chip per configured provider, priority-sorted.
 - `panel.luau` — sidebar, limit cards, error cards with login actions.
 - `icons/` — brand marks, theme-paired (`x.svg` dark, `x-light.svg` light).

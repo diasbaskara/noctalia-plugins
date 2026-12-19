@@ -1,11 +1,11 @@
 id = "diasbaskara/ai-usage"
 name = "AI Usage Multi"
-version = "1.21.0"
+version = "1.22.0"
 plugin_api = 22
 author = "diasbaskara"
 license = "MIT"
 icon = "brain"
-description = "One bar capsule listing several ai-usagebar providers (Claude, Grok Build, Grok, Command Code, omp pass, Vercel Token Pass, X Subscription, OpenCode Go) with a details panel."
+description = "One bar capsule listing several ai-usagebar providers (Claude, ChatGPT Codex, Grok Build, Grok, Command Code, omp pass, Vercel Token Pass, X Subscription, OpenCode Go) with a details panel."
 tags = ["bar", "panel", "ai", "indicator", "utility"]
 # The CLI owns credentials, vendor endpoints and caching. This plugin only runs
 # `ai-usagebar usage --json` and draws the result.
@@ -23,9 +23,10 @@ max = 60
 # Subscriptions shown on the bar, in display order. This is a plugin-level
 # setting so the panel's gear (noctalia.openSettings) opens its list editor:
 # add, remove, or reorder provider ids there.
-# Valid: anthropic | openai | copilot | cursor (Grok Build) | supergrok | grok |
-# grokbot | opencode-go | stencil (omp pass) | commandcode | vercel (Token Pass) |
-# x-subscription (X Subscription) | zai | openrouter | deepseek | kimi | and the rest
+# Valid: anthropic | openai (ChatGPT/Codex) | copilot | cursor (Grok Build) |
+# supergrok | grok | grokbot | opencode-go | stencil (omp pass) | commandcode |
+# vercel (Token Pass) | x-subscription (X Subscription) | zai | openrouter |
+# deepseek | kimi | and the rest
 # `ai-usagebar vendors` knows. A provider that is disabled or missing a
 # credential is skipped (its error stays visible in the panel).
 [[setting]]
@@ -35,7 +36,7 @@ label_key = "settings.vendors.label"
 description_key = "settings.vendors.description"
 default = [
     "anthropic", "cursor", "supergrok", "opencode-go", "grokbot",
-    "stencil", "commandcode", "vercel", "x-subscription",
+    "stencil", "commandcode", "vercel", "x-subscription", "openai",
 ]
 
 # One poller for the whole shell: a single `usage --json` call returns every
