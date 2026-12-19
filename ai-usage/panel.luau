@@ -471,7 +471,9 @@ local function errorActions(entry)
         })
     end
     if #actions == 0 then return nil end
-    return ui.row({ gap = 8, align = "center" }, actions)
+    -- Stack actions: two buttons side by side overflow the panel's content
+    -- column once labels are long ("Log in with Grok Build" + "Manage").
+    return ui.column({ gap = 6, align = "start" }, actions)
 end
 
 -- Sidebar: one vertical item per provider. Active gets the primary tint; a
