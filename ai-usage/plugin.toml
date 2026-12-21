@@ -1,6 +1,6 @@
 id = "diasbaskara/ai-usage"
 name = "AI Usage Multi"
-version = "1.22.3"
+version = "1.22.4"
 plugin_api = 22
 author = "diasbaskara"
 license = "MIT"

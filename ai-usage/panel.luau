@@ -52,7 +52,7 @@ local ICONS = {
 }
 
 local ICON_EXT = { grokbot = "png", grok = "png", anthropic = "png" }
-local ICON_FILE = { supergrok = "grok", commandcode = "command-code" }
+local ICON_FILE = { supergrok = "grok", commandcode = "command-code", cursor = "grokbuild" }
 
 local function providerMark(wanted, size, color)
     if ICONS[wanted] then
