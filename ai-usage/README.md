@@ -72,4 +72,4 @@ configured order last.
 - `service.luau` — single poller owning `ai-usagebar usage --json`.
 - `bar.luau` — capsule: one chip per configured provider, priority-sorted.
 - `panel.luau` — sidebar, limit cards, error cards with login actions.
-- `icons/` — brand marks, theme-paired (`x.svg` dark, `x-light.svg` light).
+- `assets/icons/` — brand marks, theme-paired (`x.svg` dark, `x-light.svg` light).

@@ -57,7 +57,7 @@ local ICON_FILE = { supergrok = "grok", commandcode = "command-code" }
 local function providerMark(wanted, size, color)
     if ICONS[wanted] then
         return ui.image({
-            path = "icons/" .. (ICON_FILE[wanted] or wanted) .. (noctalia.isDarkMode() and "" or "-light") .. "." .. (ICON_EXT[ICON_FILE[wanted] or wanted] or "svg"),
+            path = "assets/icons/" .. (ICON_FILE[wanted] or wanted) .. (noctalia.isDarkMode() and "" or "-light") .. "." .. (ICON_EXT[ICON_FILE[wanted] or wanted] or "svg"),
             width = size, height = size, fit = "contain",
         })
     end

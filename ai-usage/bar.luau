@@ -82,8 +82,8 @@ local GLYPHS = {
     ["x-subscription"] = "brand-x",
 }
 
--- Providers with real brand SVGs in icons/ (white for dark themes, dark for
--- light ones, like the tailscale logo pair). Anything else falls back to a
+-- Providers with real brand SVGs in assets/icons/ (white for dark themes,
+-- dark for light ones, like the tailscale logo pair). Anything else falls back to a
 -- Tabler glyph.
 local ICONS = {
     anthropic = true, openai = true, copilot = true, cursor = true,
@@ -99,7 +99,7 @@ local ICON_FILE = { supergrok = "grok", commandcode = "command-code" }
 local function providerMark(wanted, size, color)
     if ICONS[wanted] then
         return ui.image({
-            path = "icons/" .. (ICON_FILE[wanted] or wanted) .. (noctalia.isDarkMode() and "" or "-light") .. "." .. (ICON_EXT[ICON_FILE[wanted] or wanted] or "svg"),
+            path = "assets/icons/" .. (ICON_FILE[wanted] or wanted) .. (noctalia.isDarkMode() and "" or "-light") .. "." .. (ICON_EXT[ICON_FILE[wanted] or wanted] or "svg"),
             width = size, height = size, fit = "contain",
         })
     end
