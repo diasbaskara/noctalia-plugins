@@ -4,6 +4,10 @@
       "label": "Refresh interval (minutes)",
       "description": "How often to re-run `ai-usagebar usage --json`."
     },
+    "vercel_opencode": {
+      "label": "Vercel Token Pass via OpenCode",
+      "description": "Use the gateway key in opencode.json to fetch 5-hour and monthly limits. Requires jq and curl."
+    },
     "vendors": {
       "label": "Subscriptions",
       "description": "Subscriptions shown on the bar, in order. Add, remove, or reorder provider ids."

@@ -3,8 +3,11 @@
 One bar capsule listing **several** [ai-usagebar](https://github.com/akitaonrails/ai-usagebar)
 providers side by side — e.g. Claude, ChatGPT Codex, Grok Build (Cursor), Grok,
 Command Code, omp pass (Stencil), Vercel Token Pass, X Subscription, Grok Bot
-and OpenCode — with a details panel. Powered by `ai-usagebar usage --json`; the
-plugin never touches credentials or provider APIs.
+and OpenCode — with a details panel. Powered by `ai-usagebar usage --json`.
+
+Enable **Vercel Token Pass via OpenCode** in plugin settings to fetch 5-hour
+and monthly usage from Vercel AI Gateway. This requires `jq`, `curl` and a
+literal `provider.vercel.options.apiKey` in `~/.config/opencode/opencode.json`.
 
 Plugin id: `diasbaskara/ai-usage`
 

@@ -1,14 +1,12 @@
 id = "diasbaskara/ai-usage"
 name = "AI Usage Multi"
-version = "1.22.4"
+version = "1.23.0"
 plugin_api = 22
 author = "diasbaskara"
 license = "MIT"
 icon = "brain"
 description = "One bar capsule listing several ai-usagebar providers (Claude, ChatGPT Codex, Grok Build, Grok, Command Code, omp pass, Vercel Token Pass, X Subscription, OpenCode Go) with a details panel."
 tags = ["bar", "panel", "ai", "indicator", "utility"]
-# The CLI owns credentials, vendor endpoints and caching. This plugin only runs
-# `ai-usagebar usage --json` and draws the result.
 dependencies = ["ai-usagebar"]
 
 [[setting]]
@@ -19,6 +17,13 @@ description_key = "settings.refresh_minutes.description"
 default = 2
 min = 1
 max = 60
+
+[[setting]]
+key = "vercel_opencode"
+type = "bool"
+default = false
+label_key = "settings.vercel_opencode.label"
+description_key = "settings.vercel_opencode.description"
 
 # Subscriptions shown on the bar, in display order. This is a plugin-level
 # setting so the panel's gear (noctalia.openSettings) opens its list editor:

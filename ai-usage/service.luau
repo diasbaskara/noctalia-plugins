@@ -10,6 +10,26 @@ local COMMAND = "ai-usagebar usage --json"
 -- own `usage --json` does read it, so use that as a fallback for [supergrok].
 local GROK_COMMAND = "grok usage --json"
 
+-- Pipe the key directly to curl, never through argv or plugin state.
+local VERCEL_COMMAND = [=[
+jq -er '.provider.vercel.options.apiKey | select(type == "string" and test("^[A-Za-z0-9._-]+$")) | "Authorization: Bearer " + .' \
+    "${XDG_CONFIG_HOME:-$HOME/.config}/opencode/opencode.json" |
+curl -qfsS --max-time 8 -H @- https://ai-gateway.vercel.sh/v1/credits |
+jq -ec '
+  def quota($label; $used; $limit; $reset; $seconds):
+    select($limit > 0) |
+    (100 * $used / $limit) as $pct |
+    {label: $label, percent: $pct, headline: "percent", value: "\($pct | round)%",
+     detail: "$\($used * 100 | round / 100) of $\($limit)",
+     reset_at: $reset, window_secs: $seconds};
+  .token_pass | select(. != null) |
+  (.granted | tonumber) as $total |
+  [quota("Session (5h)"; (.window.used | tonumber); (.window.limit | tonumber); .window.resets_at; 18000),
+   quota("Monthly"; ($total - (.remaining | tonumber)); $total; .resets_at; 2592000)] |
+  select(length == 2) |
+  {id:"vercel", display_name:"Vercel Token Pass", status:"ready", metrics:.}'
+]=]
+
 local function intervalMs()
     local minutes = tonumber(noctalia.getConfig("refresh_minutes")) or 2
     if minutes < 1 then minutes = 1 end
@@ -155,9 +175,27 @@ local function refresh()
         if pendingRefresh then refresh() end
     end
     local function publish(decoded)
-        noctalia.state.set("report", scrub(decoded))
-        noctalia.state.set("error", failure(""))
-        finish()
+        local function send()
+            noctalia.state.set("report", scrub(decoded))
+            noctalia.state.set("error", failure(""))
+            finish()
+        end
+        if noctalia.getConfig("vercel_opencode") == true then
+            for _, entry in ipairs(decoded.entries) do
+                if entry.id == "vercel" or entry.id == "custom:vercel" then return send() end
+            end
+            local function merge(result)
+                local entry = result and result.exitCode == 0 and noctalia.json.decode(result.stdout)
+                table.insert(decoded.entries, entry or {
+                    id = "vercel", display_name = "Vercel Token Pass", status = "error",
+                    error = "Cannot read Token Pass. Check the OpenCode gateway key, pass status, jq and curl.",
+                })
+                send()
+            end
+            if not noctalia.runAsync(VERCEL_COMMAND, merge, 10000) then merge(nil) end
+        else
+            send()
+        end
     end
 
     local started = noctalia.runAsync(COMMAND, function(result)
