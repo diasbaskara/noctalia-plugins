@@ -1,6 +1,6 @@
 --!nonstrict
 -- Bar capsule. Lists the configured providers side by side: one chip per
--- provider with its headline percentage. A provider that errored shows `!`;
+-- provider with its usage gauge. A provider that errored shows `!`;
 -- a provider the report does not list is skipped.
 
 -- Provider ids may carry a `custom:` prefix for custom entries and `@account`
@@ -312,27 +312,37 @@ local function compareRanked(a, b)
     return a.index < b.index
 end
 
+-- Native tooltips accept text only. Reserve five cells for the meter and
+-- keep the last cell open until the quota is actually exhausted.
+local function meter(fraction)
+    local units = math.floor(fraction * 40 + 0.5)
+    if fraction > 0 and fraction < 1 then units = math.max(1, math.min(39, units)) end
+    local full = math.floor(units / 8)
+    local partial = ({ "", "▏", "▎", "▍", "▌", "▋", "▊", "▉" })[units % 8 + 1]
+    return string.rep("█", full) .. partial .. string.rep("░", 5 - math.ceil(units / 8))
+end
+
 local function chip(item, isVert, rows)
     local entry, wanted = item.entry, item.wanted
     local m = item.summary.metric or headline(entry)
     local nodes = {}
     local color, text, left = "on_surface", "—", ""
     local hint = "No data"
+    local fraction
     if entry.status == "error" then
         text, color = "!", "error"
         hint = "Unavailable"
     elseif m then
         local pct = tonumber(m.percent)
-        text = pct and string.format("%d%%", math.floor(pct + 0.5)) or tostring(m.value or "—")
+        fraction = pct and math.max(0, math.min(1, pct / 100))
+        text = tostring(m.value or "—")
         if pct and pct >= 90 then
             color = "error"
         elseif pct and pct >= 70 then
             color = "tertiary"
         end
         left = countdown(m.reset_at)
-        -- Noctalia shares 280 px between both columns. Keep the monospace
-        -- value to 13 characters, including the longest reset ("15d 22h").
-        hint = string.format("%4s  %7s", text, left ~= "" and left or "-")
+        hint = (fraction and meter(fraction) or text) .. string.format(" %7s", left ~= "" and left or "-")
     end
     rows[#rows + 1] = {
         key = (wanted == "vercel" and "Vercel Pass" or displayName(entry)) .. (entry.stale and "*" or ""),
@@ -342,7 +352,16 @@ local function chip(item, isVert, rows)
     if showGlyph then
         nodes[#nodes + 1] = providerMark(wanted, 14, color)
     end
-    nodes[#nodes + 1] = ui.label({ text = text, fontSize = 11, fontWeight = "semibold", color = color, maxLines = 1 })
+    if fraction then
+        local ring = type(ui.ring) == "function"
+        local gauge = ring and ui.ring or ui.progress
+        nodes[#nodes + 1] = gauge({
+            progress = fraction, fill = color, track = "on_surface/0.25",
+            width = ring and 13 or (isVert and 16 or 25), height = ring and 13 or 4,
+        })
+    else
+        nodes[#nodes + 1] = ui.label({ text = text, fontSize = 11, fontWeight = "semibold", color = color, maxLines = 1 })
+    end
 
     if showReset and left ~= "" then
         nodes[#nodes + 1] = ui.label({ text = left, fontSize = 10, color = "on_surface_variant", maxLines = 1 })
