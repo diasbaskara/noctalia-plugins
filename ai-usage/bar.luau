@@ -119,8 +119,7 @@ local DISPLAY_NAMES = {
     -- Stencil's omp pass subscription.
     stencil = "omp pass",
     commandcode = "Command Code",
-    -- Vercel Token Pass.
-    vercel = "Vercel Token Pass",
+    vercel = "Vercel AI Gateway",
     -- The single-account X Subscription (Grok, Grok Build, and X).
     ["x-subscription"] = "X Subscription",
     -- Cursor's coding products were renamed to Grok Build.
@@ -346,7 +345,7 @@ local function chip(item, isVert, rows)
         hint = (fraction and meter(fraction) or text) .. string.format(" %7s", left ~= "" and left or "-")
     end
     rows[#rows + 1] = {
-        key = (wanted == "vercel" and "Vercel Pass" or displayName(entry)) .. (entry.stale and "*" or ""),
+        key = displayName(entry) .. (entry.stale and "*" or ""),
         value = hint,
     }
 

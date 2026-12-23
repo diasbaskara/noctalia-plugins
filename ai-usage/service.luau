@@ -27,7 +27,7 @@ jq -ec '
   [quota("Session (5h)"; (.window.used | tonumber); (.window.limit | tonumber); .window.resets_at; 18000),
    quota("Monthly"; ($total - (.remaining | tonumber)); $total; .resets_at; 2592000)] |
   select(length == 2) |
-  {id:"vercel", display_name:"Vercel Token Pass", status:"ready", metrics:.}'
+  {id:"vercel", display_name:"Vercel AI Gateway", plan:"Token Pass", status:"ready", metrics:.}'
 ]=]
 
 local function intervalMs()
@@ -187,7 +187,7 @@ local function refresh()
             local function merge(result)
                 local entry = result and result.exitCode == 0 and noctalia.json.decode(result.stdout)
                 table.insert(decoded.entries, entry or {
-                    id = "vercel", display_name = "Vercel Token Pass", status = "error",
+                    id = "vercel", display_name = "Vercel AI Gateway", plan = "Token Pass", status = "error",
                     error = "Cannot read Token Pass. Check the OpenCode gateway key, pass status, jq and curl.",
                 })
                 send()

@@ -108,8 +108,7 @@ local DISPLAY_NAMES = {
     -- Stencil's omp pass subscription.
     stencil = "omp pass",
     commandcode = "Command Code",
-    -- Vercel Token Pass.
-    vercel = "Vercel Token Pass",
+    vercel = "Vercel AI Gateway",
     -- The single-account X Subscription (Grok, Grok Build, and X).
     ["x-subscription"] = "X Subscription",
     -- Cursor's coding products were renamed to Grok Build.
@@ -420,6 +419,17 @@ local function normalizePlan(plan)
     return table.concat(words, " ")
 end
 
+-- Product names as shown under each subscription.
+local PLAN_NAMES = {
+    openai = "ChatGPT Plus",
+    antigravity = "Google AI Plus",
+    vercel = "Token Pass",
+}
+
+local function planName(entry)
+    return PLAN_NAMES[baseProvider(entry.id)] or normalizePlan(entry.plan)
+end
+
 local function openDashboard(url)
     if type(noctalia.runAsync) == "function" then
         noctalia.runAsync("xdg-open '" .. url .. "'")
@@ -617,7 +627,7 @@ local function sidebarItem(entry, active, compact)
             maxLines = 1, maxWidth = labelWidth,
         }),
     }
-    local plan = normalizePlan(entry.plan)
+    local plan = planName(entry)
     if plan == tabName(entry) then plan = "" end
     if plan ~= "" then
         texts[#texts + 1] = ui.label({
