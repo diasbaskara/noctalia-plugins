@@ -24,7 +24,7 @@ Then add a widget to the bar (`Settings → Bar`) or in `settings.toml`:
 [plugin_settings."diasbaskara/ai-usage"]
 vendors = [
     "anthropic", "cursor", "supergrok", "opencode-go", "grokbot",
-    "stencil", "commandcode", "vercel", "x-subscription", "openai",
+    "stencil", "commandcode", "vercel", "x-subscription", "openai", "antigravity",
 ]
 
 [widget.ai_multi]
@@ -46,6 +46,8 @@ Reload: `noctalia msg config-reload`.
   pass, `commandcode` is Command Code, `vercel` is Vercel Token Pass,
   `x-subscription` is the single-account X Subscription, and `openai` is
   ChatGPT/Codex (`chatgpt` and `codex` are accepted as aliases).
+  For Google Antigravity (`agy`), enable `[antigravity]` in ai-usagebar.
+  The widget shows quota used, while `agy usage --json` reports quota remaining.
 - `show_glyph`, `show_reset` (widget): icons and reset countdowns.
 
 Every provider's detail view has a **Manage subscription** button that opens

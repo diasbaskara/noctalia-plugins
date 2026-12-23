@@ -28,6 +28,7 @@ local GLYPHS = {
 local DASHBOARDS = {
     anthropic = "https://claude.ai/settings/usage",
     openai = "https://chatgpt.com/codex/settings/usage",
+    antigravity = "https://one.google.com/settings",
     copilot = "https://github.com/settings/copilot",
     cursor = "https://grok.com/product/build",
     grok = "https://console.x.ai/",
@@ -48,6 +49,7 @@ local ICONS = {
     grok = true, supergrok = true, ["opencode-go"] = true,
     openrouter = true, deepseek = true, kimi = true,
     grokbot = true, stencil = true, commandcode = true, vercel = true,
+    antigravity = true,
     ["x-subscription"] = true,
 }
 
@@ -80,6 +82,7 @@ local PROVIDER_ALIASES = {
     ["chatgpt"] = "openai", ["chat-gpt"] = "openai", ["chat_gpt"] = "openai",
     ["codex"] = "openai", ["openai-codex"] = "openai", ["openai_codex"] = "openai",
     ["gpt"] = "openai",
+    agy = "antigravity",
     ["vercel-token-pass"] = "vercel", ["vercel_token_pass"] = "vercel",
     ["token-pass"] = "vercel", ["tokenpass"] = "vercel",
     ["vercel-ai-gateway"] = "vercel", ["vercel_ai_gateway"] = "vercel",
@@ -604,7 +607,7 @@ end
 
 -- Sidebar: one vertical item per provider. Active gets the primary tint; a
 -- failed provider keeps its red dot.
-local function sidebarItem(entry, active)
+local function sidebarItem(entry, active, compact)
     local labelWidth = entry.status == "error" and 108 or 116
     local texts = {
         ui.label({
@@ -615,6 +618,7 @@ local function sidebarItem(entry, active)
         }),
     }
     local plan = normalizePlan(entry.plan)
+    if plan == tabName(entry) then plan = "" end
     if plan ~= "" then
         texts[#texts + 1] = ui.label({
             text = plan, fontSize = 10,
@@ -631,7 +635,7 @@ local function sidebarItem(entry, active)
     end
     return ui.row({
         key = "nav:" .. tostring(entry.id),
-        gap = 7, align = "center", paddingH = 12, paddingV = 6,
+        gap = 7, align = "center", paddingH = 12, paddingV = compact and 2 or 6,
         minHeight = 32, radius = 8,
         fill = active and "primary/0.18" or "surface_variant/0.40",
         border = active and "primary/0.45" or "outline/0.15",
@@ -649,7 +653,7 @@ local function sidebar(list)
     local items = {}
     local current = currentEntry()
     for _, entry in ipairs(sortedEntries(list)) do
-        items[#items + 1] = sidebarItem(entry, current ~= nil and entry.id == current.id)
+        items[#items + 1] = sidebarItem(entry, current ~= nil and entry.id == current.id, #list >= 8)
     end
     return ui.column({ gap = 4, width = 172, align = "stretch" }, items)
 end

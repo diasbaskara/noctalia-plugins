@@ -16,6 +16,7 @@ local PROVIDER_ALIASES = {
     ["chatgpt"] = "openai", ["chat-gpt"] = "openai", ["chat_gpt"] = "openai",
     ["codex"] = "openai", ["openai-codex"] = "openai", ["openai_codex"] = "openai",
     ["gpt"] = "openai",
+    agy = "antigravity",
     ["vercel-token-pass"] = "vercel", ["vercel_token_pass"] = "vercel",
     ["token-pass"] = "vercel", ["tokenpass"] = "vercel",
     ["vercel-ai-gateway"] = "vercel", ["vercel_ai_gateway"] = "vercel",
@@ -35,7 +36,7 @@ end
 
 local DEFAULT_VENDORS = {
     "anthropic", "cursor", "supergrok", "opencode-go", "grokbot",
-    "stencil", "commandcode", "vercel", "x-subscription", "openai",
+    "stencil", "commandcode", "vercel", "x-subscription", "openai", "antigravity",
 }
 
 local function parseVendors(raw)
@@ -90,6 +91,7 @@ local ICONS = {
     grok = true, supergrok = true, ["opencode-go"] = true,
     openrouter = true, deepseek = true, kimi = true,
     grokbot = true, stencil = true, commandcode = true, vercel = true,
+    antigravity = true,
     ["x-subscription"] = true,
 }
 
