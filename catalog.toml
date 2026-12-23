@@ -6,8 +6,8 @@
 [[plugin]]
 id = "diasbaskara/ai-usage"
 name = "AI Usage Multi"
-version = "1.23.0"
-updated_at = 1797987915
+version = "1.24.0"
+updated_at = 1797988139
 added_at = 1791178776
 author = "diasbaskara"
 license = "MIT"

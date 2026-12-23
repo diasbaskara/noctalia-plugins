@@ -582,6 +582,26 @@ local function errorActions(entry)
     return ui.column({ gap = 6, align = "start" }, actions)
 end
 
+local function subscriptionTooltip(entry, plan)
+    local lines = { tabName(entry) .. (plan ~= "" and (" · " .. plan) or "") }
+    if entry.stale then lines[#lines + 1] = "Cached usage" end
+    if entry.status == "error" then
+        lines[#lines + 1] = "Unavailable · select for details"
+    else
+        for _, metric in ipairs(entry.metrics or {}) do
+            local pct = tonumber(metric.percent)
+            local usage = pct and string.format("%.0f%% used", pct) or tostring(metric.value or "—")
+            local left = countdown(metric.reset_at)
+            local reset = ""
+            if left ~= "" then
+                reset = left == "now" and " · reset due" or " · resets in " .. left
+            end
+            lines[#lines + 1] = tostring(metric.label or "Quota") .. ": " .. usage .. reset
+        end
+    end
+    return table.concat(lines, "\n")
+end
+
 -- Sidebar: one vertical item per provider. Active gets the primary tint; a
 -- failed provider keeps its red dot.
 local function sidebarItem(entry, active)
@@ -616,7 +636,7 @@ local function sidebarItem(entry, active)
         fill = active and "primary/0.18" or "surface_variant/0.40",
         border = active and "primary/0.45" or "outline/0.15",
         borderWidth = 1,
-        tooltip = tabName(entry) .. (plan ~= "" and (" · " .. plan) or ""),
+        tooltip = subscriptionTooltip(entry, plan),
         onClick = function()
             selected = entry.id
             noctalia.state.set("selected", entry.id)

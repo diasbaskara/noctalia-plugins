@@ -313,78 +313,48 @@ local function compareRanked(a, b)
     return a.index < b.index
 end
 
-local function chip(entry, wanted, isVert)
+local function chip(item, isVert, rows)
+    local entry, wanted = item.entry, item.wanted
+    local m = item.summary.metric or headline(entry)
     local nodes = {}
-    local color = "on_surface"
-    local text = "—"
-
-    if entry == nil then
-        text = "…"
-        color = "on_surface_variant"
-    elseif entry.status == "error" then
-        text = "!"
-        color = "error"
-    else
-        local m = providerSummary(entry).metric or headline(entry)
-        if m ~= nil then
-            local pct = tonumber(m.percent)
-            text = pct ~= nil and string.format("%d%%", math.floor(pct + 0.5)) or tostring(m.value or "")
-            if pct ~= nil then
-                if pct >= 90 then
-                    color = "error"
-                elseif pct >= 70 then
-                    color = "tertiary"
-                end
-            end
+    local color, text, left = "on_surface", "—", ""
+    local hint = "No usage data"
+    if entry.status == "error" then
+        text, color = "!", "error"
+        hint = "Unavailable · click for details"
+    elseif m then
+        local pct = tonumber(m.percent)
+        text = pct and string.format("%d%%", math.floor(pct + 0.5)) or tostring(m.value or "—")
+        if pct and pct >= 90 then
+            color = "error"
+        elseif pct and pct >= 70 then
+            color = "tertiary"
+        end
+        left = countdown(m.reset_at)
+        local usage = item.summary.state == "blocked" and "Limit reached" or (pct and text .. " used" or text)
+        hint = tostring(m.label or "Quota") .. " · " .. usage
+        if left ~= "" then
+            hint = hint .. (left == "now" and " · reset due" or " · resets in " .. left)
         end
     end
+    rows[#rows + 1] = {
+        key = displayName(entry),
+        value = hint .. (entry.stale and " · cached" or ""),
+    }
 
     if showGlyph then
         nodes[#nodes + 1] = providerMark(wanted, 14, color)
     end
     nodes[#nodes + 1] = ui.label({ text = text, fontSize = 11, fontWeight = "semibold", color = color, maxLines = 1 })
 
-    if showReset and entry ~= nil and entry.status ~= "error" then
-        local m = providerSummary(entry).metric or headline(entry)
-        local left = m ~= nil and countdown(m.reset_at) or ""
-        if left ~= "" then
-            nodes[#nodes + 1] = ui.label({ text = left, fontSize = 10, color = "on_surface_variant", maxLines = 1 })
-        end
+    if showReset and left ~= "" then
+        nodes[#nodes + 1] = ui.label({ text = left, fontSize = 10, color = "on_surface_variant", maxLines = 1 })
     end
 
     if isVert then
         return ui.column({ gap = 2, align = "center" }, nodes)
     end
     return ui.row({ gap = 5, align = "center" }, nodes)
-end
-
-local function tooltip()
-    if failed then
-        return { { key = "AI Usage", value = failDetail ~= "" and failDetail or "fetch failed" } }
-    end
-    local rows = {}
-    for _, wanted in ipairs(vendors) do
-        local entry = findEntry(wanted)
-        if entry == nil then
-            rows[#rows + 1] = { key = wanted, value = "not in report" }
-        elseif entry.status == "error" then
-            rows[#rows + 1] = { key = displayName(entry), value = tostring(entry.error or "error") }
-        else
-            local m = providerSummary(entry).metric or headline(entry)
-            if m ~= nil then
-                local left = countdown(m.reset_at)
-                rows[#rows + 1] = {
-                    key = displayName(entry),
-                    value = tostring(m.label or "") .. ": " .. tostring(m.value or "")
-                        .. (left ~= "" and " (resets " .. left .. ")" or ""),
-                }
-            end
-        end
-    end
-    if #rows == 0 then
-        rows[1] = { key = "AI Usage", value = "waiting for ai-usagebar…" }
-    end
-    return rows
 end
 
 local function orderedVendors()
@@ -405,7 +375,10 @@ end
 
 local function render()
     local isVert = type(barWidget.isVertical) == "function" and barWidget.isVertical() or false
-    local children = {}
+    local children, rows = {}, {}
+    if failed then
+        rows[1] = { key = "Refresh failed", value = failDetail ~= "" and failDetail or "Try again" }
+    end
     for _, item in ipairs(orderedVendors()) do
         local entry = item.entry
         if entry ~= nil then
@@ -414,7 +387,7 @@ local function render()
                     and ui.box({ width = 12, height = 1, fill = "on_surface_variant", opacity = 0.3 })
                     or ui.label({ text = "·", fontSize = 11, color = "on_surface_variant" })
             end
-            children[#children + 1] = chip(entry, item.wanted, isVert)
+            children[#children + 1] = chip(item, isVert, rows)
         end
     end
     if #children == 0 then
@@ -428,7 +401,10 @@ local function render()
     else
         barWidget.render(ui.row({ gap = 7, align = "center" }, children))
     end
-    barWidget.setTooltip(tooltip())
+    if #rows == 0 then
+        rows[1] = { key = "AI Usage", value = report and "No matching subscriptions" or "Loading usage…" }
+    end
+    barWidget.setTooltip(rows)
 end
 
 noctalia.state.watch("report", function(value)
