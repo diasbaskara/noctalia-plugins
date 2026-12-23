@@ -108,7 +108,6 @@ end
 
 local report = nil
 local failed = false
-local failDetail = ""
 
 local DISPLAY_NAMES = {
     ["opencode-go"] = "OpenCode",
@@ -318,10 +317,10 @@ local function chip(item, isVert, rows)
     local m = item.summary.metric or headline(entry)
     local nodes = {}
     local color, text, left = "on_surface", "—", ""
-    local hint = "No usage data"
+    local hint = "No data"
     if entry.status == "error" then
         text, color = "!", "error"
-        hint = "Unavailable · click for details"
+        hint = "Unavailable"
     elseif m then
         local pct = tonumber(m.percent)
         text = pct and string.format("%d%%", math.floor(pct + 0.5)) or tostring(m.value or "—")
@@ -331,15 +330,13 @@ local function chip(item, isVert, rows)
             color = "tertiary"
         end
         left = countdown(m.reset_at)
-        local usage = item.summary.state == "blocked" and "Limit reached" or (pct and text .. " used" or text)
-        hint = tostring(m.label or "Quota") .. " · " .. usage
-        if left ~= "" then
-            hint = hint .. (left == "now" and " · reset due" or " · resets in " .. left)
-        end
+        -- Noctalia shares 280 px between both columns. Keep the monospace
+        -- value to 13 characters, including the longest reset ("15d 22h").
+        hint = string.format("%4s  %7s", text, left ~= "" and left or "-")
     end
     rows[#rows + 1] = {
-        key = displayName(entry),
-        value = hint .. (entry.stale and " · cached" or ""),
+        key = (wanted == "vercel" and "Vercel Pass" or displayName(entry)) .. (entry.stale and "*" or ""),
+        value = hint,
     }
 
     if showGlyph then
@@ -376,9 +373,7 @@ end
 local function render()
     local isVert = type(barWidget.isVertical) == "function" and barWidget.isVertical() or false
     local children, rows = {}, {}
-    if failed then
-        rows[1] = { key = "Refresh failed", value = failDetail ~= "" and failDetail or "Try again" }
-    end
+    local cached = false
     for _, item in ipairs(orderedVendors()) do
         local entry = item.entry
         if entry ~= nil then
@@ -388,6 +383,7 @@ local function render()
                     or ui.label({ text = "·", fontSize = 11, color = "on_surface_variant" })
             end
             children[#children + 1] = chip(item, isVert, rows)
+            cached = cached or entry.stale
         end
     end
     if #children == 0 then
@@ -401,9 +397,13 @@ local function render()
     else
         barWidget.render(ui.row({ gap = 7, align = "center" }, children))
     end
-    if #rows == 0 then
-        rows[1] = { key = "AI Usage", value = report and "No matching subscriptions" or "Loading usage…" }
+    if #rows > 0 then
+        table.insert(rows, 1, { key = "Subscription", value = "Used   Resets" })
+        if cached then rows[#rows + 1] = { key = "* Cached", value = "Last reading" } end
+    elseif not failed then
+        rows[1] = { key = "AI Usage", value = report and "No matches" or "Loading…" }
     end
+    if failed then rows[#rows + 1] = { key = "Refresh failed", value = "Right-click" } end
     barWidget.setTooltip(rows)
 end
 
@@ -411,7 +411,6 @@ noctalia.state.watch("report", function(value)
     if type(value) == "table" then
         report = value
         failed = false
-        failDetail = ""
         render()
     end
 end)
@@ -419,10 +418,8 @@ end)
 noctalia.state.watch("error", function(value)
     if type(value) == "table" and tostring(value.code or "") ~= "" then
         failed = true
-        failDetail = tostring(value.detail or value.code)
     else
         failed = false
-        failDetail = ""
     end
     render()
 end)
@@ -442,7 +439,6 @@ report = noctalia.state.get("report")
 local errState = noctalia.state.get("error")
 if type(errState) == "table" and tostring(errState.code or "") ~= "" then
     failed = true
-    failDetail = tostring(errState.detail or errState.code)
 end
 
 -- Live countdowns without waking the CLI.
