@@ -1,6 +1,6 @@
 --!nonstrict
 -- Bar capsule. Lists the configured providers side by side: one chip per
--- provider with its usage gauge. A provider that errored shows `!`;
+-- provider with its headline percentage. A provider that errored shows `!`;
 -- a provider the report does not list is skipped.
 
 -- Provider ids may carry a `custom:` prefix for custom entries and `@account`
@@ -328,14 +328,13 @@ local function chip(item, isVert, rows)
     local nodes = {}
     local color, text, left = "on_surface", "—", ""
     local hint = "No data"
-    local fraction
     if entry.status == "error" then
         text, color = "!", "error"
         hint = "Unavailable"
     elseif m then
         local pct = tonumber(m.percent)
-        fraction = pct and math.max(0, math.min(1, pct / 100))
-        text = tostring(m.value or "—")
+        local fraction = pct and math.max(0, math.min(1, pct / 100))
+        text = pct and string.format("%d%%", math.floor(pct + 0.5)) or tostring(m.value or "—")
         if pct and pct >= 90 then
             color = "error"
         elseif pct and pct >= 70 then
@@ -352,16 +351,7 @@ local function chip(item, isVert, rows)
     if showGlyph then
         nodes[#nodes + 1] = providerMark(wanted, 14, color)
     end
-    if fraction then
-        local ring = type(ui.ring) == "function"
-        local gauge = ring and ui.ring or ui.progress
-        nodes[#nodes + 1] = gauge({
-            progress = fraction, fill = color, track = "on_surface/0.25",
-            width = ring and 13 or (isVert and 16 or 25), height = ring and 13 or 4,
-        })
-    else
-        nodes[#nodes + 1] = ui.label({ text = text, fontSize = 11, fontWeight = "semibold", color = color, maxLines = 1 })
-    end
+    nodes[#nodes + 1] = ui.label({ text = text, fontSize = 11, fontWeight = "semibold", color = color, maxLines = 1 })
 
     if showReset and left ~= "" then
         nodes[#nodes + 1] = ui.label({ text = left, fontSize = 10, color = "on_surface_variant", maxLines = 1 })
