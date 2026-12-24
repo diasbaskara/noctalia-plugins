@@ -99,6 +99,24 @@ local function supergrokFailed(decoded)
     return false
 end
 
+-- `grok usage --json` on a unified Cursor login can return the legacy Cursor
+-- Pro monthly plan (same reset as the cursor provider), not the X
+-- Subscription / SuperGrok weekly pool. Do not show that as Grok usage.
+local function isCursorLegacyReading(decoded, info)
+    local period = tostring(info.period or ""):lower()
+    if period ~= "monthly" then return false end
+    local reset = type(info.resetsAt) == "string" and info.resetsAt or nil
+    if reset == nil then return false end
+    for _, entry in ipairs(decoded.entries or {}) do
+        if type(entry) == "table" and entry.id == "cursor" and entry.status ~= "error" then
+            for _, m in ipairs(entry.metrics or {}) do
+                if type(m) == "table" and m.reset_at == reset then return true end
+            end
+        end
+    end
+    return false
+end
+
 -- Replace a failed supergrok entry with the official Grok CLI's plan reading.
 -- Returns true when a usable reading was merged into `decoded`.
 local function applyGrokUsage(decoded, result)
@@ -108,6 +126,15 @@ local function applyGrokUsage(decoded, result)
     local percent = tonumber(info.usedPercent)
     if percent == nil then return false end
     percent = math.min(100, math.max(0, percent))
+    if isCursorLegacyReading(decoded, info) then
+        for _, entry in ipairs(decoded.entries or {}) do
+            if type(entry) == "table" and entry.id == "supergrok" and entry.status == "error" then
+                entry.error = "Weekly SuperGrok " .. "needs xAI sign-in; unified Grok login only exposes Cursor usage"
+                break
+            end
+        end
+        return false
+    end
     local period = tostring(info.period or ""):lower()
     local label = period == "weekly" and "Weekly"
         or period == "monthly" and "Monthly"

@@ -58,7 +58,9 @@ Which providers appear in the report is controlled by
 
 When `ai-usagebar` cannot read Grok Build's unified sign-in for `supergrok`,
 the poller falls back to the official Grok CLI's `grok usage --json` and merges
-that plan reading into the Grok entry.
+that plan reading into the Grok entry. If `grok usage` returns the legacy
+Cursor Pro monthly plan (same reset as `cursor`), the poller rejects it instead
+of showing it as weekly SuperGrok usage.
 
 ## Layout
 
