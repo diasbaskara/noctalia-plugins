@@ -104,7 +104,7 @@ local DISPLAY_NAMES = {
     ["opencode-go"] = "OpenCode",
     -- The subscription; [grok] (API prepaid dollars) is a separate billing
     -- product and stays disabled without a management key.
-    ["supergrok"] = "Grok",
+    ["supergrok"] = "SuperGrok",
     -- Stencil's omp pass subscription.
     stencil = "omp pass",
     commandcode = "Command Code",
@@ -539,6 +539,10 @@ local KEY_ENV = {
 local function friendlyError(entry)
     local base = baseProvider(entry.id)
     local message = tostring(entry.error or ""):lower()
+    if message:find("weekly supergrok", 1, true) then
+        return "Weekly SuperGrok unavailable",
+            "Unified Grok login only exposes Cursor monthly usage. SuperGrok weekly needs an xAI sign-in; Grok Bot is separate."
+    end
     if base == "cursor" or message:find("401", 1, true) or message:find("403", 1, true)
         or message:find("expired", 1, true) or message:find("unauthorized", 1, true) then
         return "Sign-in required",

@@ -115,7 +115,7 @@ local DISPLAY_NAMES = {
     ["opencode-go"] = "OpenCode",
     -- The subscription; [grok] (API prepaid dollars) is a separate billing
     -- product and stays disabled without a management key.
-    ["supergrok"] = "Grok",
+    ["supergrok"] = "SuperGrok",
     -- Stencil's omp pass subscription.
     stencil = "omp pass",
     commandcode = "Command Code",

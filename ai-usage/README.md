@@ -42,10 +42,11 @@ Reload: `noctalia msg config-reload`.
 - `vendors` (plugin): subscriptions shown on the bar, in display order.
   Open the panel and click the gear (**Manage subscriptions**) to add, remove,
   or reorder them in Settings → Plugins. Run `ai-usagebar vendors` for the
-  full list. `cursor` is displayed as Grok Build; `stencil` is Stencil's omp
-  pass, `commandcode` is Command Code, `vercel` is Vercel AI Gateway,
-  `x-subscription` is the single-account X Subscription, and `openai` is
-  ChatGPT/Codex (`chatgpt` and `codex` are accepted as aliases).
+  full list. `supergrok` is displayed as SuperGrok (weekly X Subscription
+  pool), `cursor` is displayed as Grok Build (Cursor monthly plan), `stencil`
+  is Stencil's omp pass, `commandcode` is Command Code, `vercel` is Vercel AI
+  Gateway, `x-subscription` is the single-account X Subscription, and `openai`
+  is ChatGPT/Codex (`chatgpt` and `codex` are accepted as aliases).
   For Google Antigravity (`agy`), enable `[antigravity]` in ai-usagebar.
   The widget shows quota used, while `agy usage --json` reports quota remaining.
 - `show_glyph`, `show_reset` (widget): icons and reset countdowns.
